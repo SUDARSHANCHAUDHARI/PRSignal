@@ -62,7 +62,8 @@ extensionRouter.post('/assignments/:id/complete', auth, ownAssignment, (req, res
 });
 
 extensionRouter.post('/assignments/:id/snooze', auth, ownAssignment, (req, res) => {
-  const body = z.object({ minutes: z.number().min(5).max(1440).default(config.DEFAULT_SNOOZE_MINUTES) }).parse(req.body ?? {});
-  const row = snoozeAssignment(req.params.id, body.minutes);
+  const parsed = z.object({ minutes: z.number().min(5).max(1440).default(config.DEFAULT_SNOOZE_MINUTES) }).safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ error: 'Invalid snooze payload' });
+  const row = snoozeAssignment(req.params.id, parsed.data.minutes);
   res.json({ assignment: row });
 });

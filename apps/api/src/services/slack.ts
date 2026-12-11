@@ -2,7 +2,7 @@ import { WebClient } from '@slack/web-api';
 import { config } from '../config.js';
 import { setSlackTs, touchAssignmentNotified } from './prs.js';
 import { getUserByGithub } from './users.js';
-import { getMessageTone, getSlackBody, getSlackIntro, getWaitingMinutes } from './messageTemplates.js';
+import { escapeSlackText, getMessageTone, getSlackBody, getSlackIntro, getWaitingMinutes } from './messageTemplates.js';
 import type { DailyDigestMessage } from './dailyDigest.js';
 import type { ChannelNotification } from '../types/models.js';
 import type { ChannelPostResult, PrChannelInput } from './prChannelFeed.js';
@@ -41,7 +41,7 @@ export async function sendReviewDm(input: {
   try {
     const result = await slack.chat.postMessage({
       channel: user.slack_user_id,
-      text: `PR review requested: ${input.prTitle}`,
+      text: `PR review requested: ${escapeSlackText(input.prTitle)}`,
       blocks: [
         { type: 'section', text: { type: 'mrkdwn', text: intro } },
         { type: 'section', text: { type: 'mrkdwn', text: body } },
@@ -75,13 +75,13 @@ export async function postEscalation(input: { reviewerGithub: string; prTitle: s
   try {
     await slack.chat.postMessage({
       channel: config.TEAM_CHANNEL_ID,
-      text: `PR review still pending from @${input.reviewerGithub}: ${input.prTitle}`,
+      text: `PR review still pending from @${input.reviewerGithub}: ${escapeSlackText(input.prTitle)}`,
       blocks: [
         {
           type: 'section',
           text: {
             type: 'mrkdwn',
-            text: `:rotating_light: *PR review still pending*\nReviewer: @${input.reviewerGithub}\nWaiting: ${input.waitingText}\n<${input.prUrl}|${input.prTitle}>`
+            text: `:rotating_light: *PR review still pending*\nReviewer: @${input.reviewerGithub}\nWaiting: ${input.waitingText}\n<${input.prUrl}|${escapeSlackText(input.prTitle)}>`
           }
         }
       ]
@@ -133,10 +133,6 @@ export async function postDailyDigest(channelId: string, message: DailyDigestMes
   }
 }
 
-function escapeSlackText(value: string): string {
-  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-}
-
 function prStatusLabel(pullRequest: PrChannelInput): string {
   switch (pullRequest.state) {
     case 'merged': return 'Merged';
@@ -160,7 +156,7 @@ function buildPrChannelMessage(pullRequest: PrChannelInput) {
   const repository = escapeSlackText(pullRequest.repoFullName);
   const author = escapeSlackText(pullRequest.authorGithub);
   return {
-    text: `${headline}: ${pullRequest.repoFullName} #${pullRequest.prNumber} ${pullRequest.title} — ${status}`,
+    text: `${headline}: ${repository} #${pullRequest.prNumber} ${title} — ${status}`,
     blocks: [
       {
         type: 'section' as const,

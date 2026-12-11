@@ -9,7 +9,7 @@ export function signExtensionToken(userId: string): string {
 
 export function verifyExtensionJwt(token: string): { userId: string } | null {
   try {
-    const decoded = jwt.verify(token, config.JWT_SECRET) as { sub: string; type: string };
+    const decoded = jwt.verify(token, config.JWT_SECRET, { algorithms: ['HS256'] }) as { sub: string; type: string };
     if (decoded.type !== 'extension') return null;
     return { userId: decoded.sub };
   } catch {
