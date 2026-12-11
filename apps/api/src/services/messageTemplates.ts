@@ -59,10 +59,15 @@ export function getSlackIntro(tone: MessageTone) {
   }
 }
 
+// PR titles come from GitHub users; escape so `<!channel>` or `<url|label>` cannot render as Slack markup.
+export function escapeSlackText(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
 export function getSlackBody(input: PrMessageInput, tone: MessageTone) {
   const waiting = formatWaiting(input.waitingMinutes ?? 0);
-  const { ticket, summary } = summarizeTitle(input.title);
-  const titleLine = ticket ? `*${ticket}:* ${summary}` : `*${input.title}*`;
+  const { ticket, summary } = summarizeTitle(escapeSlackText(input.title));
+  const titleLine = ticket ? `*${ticket}:* ${summary}` : `*${escapeSlackText(input.title)}*`;
 
   switch (tone) {
     case 'clean':
